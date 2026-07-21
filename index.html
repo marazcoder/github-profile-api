@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub Profile Viewer</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{font-family:'Segoe UI',sans-serif;background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);min-height:100vh;padding:30px}
+        .container{max-width:800px;margin:0 auto}
+        .header{text-align:center;margin-bottom:30px}
+        .header h1{color:#fff;font-size:28px}
+        .search-box{display:flex;gap:10px;margin-bottom:30px}
+        .search-box input{flex:1;padding:14px 18px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:12px;color:#fff;font-size:16px;outline:none}
+        .search-box input:focus{border-color:#8b5cf6}
+        .search-box button{padding:14px 24px;background:linear-gradient(135deg,#8b5cf6,#7c3aed);border:none;border-radius:12px;color:#fff;font-size:16px;cursor:pointer}
+        .profile-card{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:20px;padding:30px;display:none}
+        .profile-header{display:flex;gap:20px;align-items:center;margin-bottom:24px}
+        .avatar{width:100px;height:100px;border-radius:50%;border:3px solid #8b5cf6}
+        .profile-info h2{color:#fff;font-size:24px}
+        .profile-info .username{color:#8b5cf6;font-size:16px}
+        .profile-info .bio{color:rgba(255,255,255,0.5);font-size:14px;margin-top:8px}
+        .profile-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+        .stat{background:rgba(0,0,0,0.2);border-radius:10px;padding:16px;text-align:center}
+        .stat-value{font-size:22px;font-weight:700;color:#fff}
+        .stat-label{color:rgba(255,255,255,0.4);font-size:11px;text-transform:uppercase}
+        .repos-list{max-height:300px;overflow-y:auto}
+        .repo-item{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(255,255,255,0.03);border-radius:10px;margin-bottom:8px}
+        .repo-name{color:#8b5cf6;font-weight:600;text-decoration:none}
+        .repo-name:hover{text-decoration:underline}
+        .repo-desc{color:rgba(255,255,255,0.4);font-size:12px}
+        .repo-stars{color:#f59e0b;font-size:13px}
+        .error{background:rgba(239,68,68,0.15);border:1px solid rgba(239,68,68,0.3);color:#ef4444;padding:16px;border-radius:12px;text-align:center;display:none}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header"><h1>GitHub Profile Viewer</h1><p style="color:rgba(255,255,255,0.4);margin-top:8px">GitHub kullanıcı bilgilerini görüntüleyin</p></div>
+        <div class="search-box">
+            <input type="text" id="username" placeholder="GitHub kullanıcı adı girin..." value="marazcoder">
+            <button onclick="fetchProfile()">Ara</button>
+        </div>
+        <div class="error" id="error"></div>
+        <div class="profile-card" id="profileCard">
+            <div class="profile-header">
+                <img class="avatar" id="avatar" src="" alt="avatar">
+                <div class="profile-info">
+                    <h2 id="name"></h2>
+                    <div class="username" id="usernameDisplay"></div>
+                    <div class="bio" id="bio"></div>
+                </div>
+            </div>
+            <div class="profile-stats">
+                <div class="stat"><div class="stat-value" id="repos">0</div><div class="stat-label">Repos</div></div>
+                <div class="stat"><div class="stat-value" id="followers">0</div><div class="stat-label">Followers</div></div>
+                <div class="stat"><div class="stat-value" id="following">0</div><div class="stat-label">Following</div></div>
+                <div class="stat"><div class="stat-value" id="gists">0</div><div class="stat-label">Gists</div></div>
+            </div>
+            <h3 style="color:#fff;margin-bottom:12px">Son Repolar</h3>
+            <div class="repos-list" id="reposList"></div>
+        </div>
+    </div>
+    <script>
+    async function fetchProfile(){
+        const username=document.getElementById('username').value.trim();
+        if(!username)return;
+        document.getElementById('error').style.display='none';
+        document.getElementById('profileCard').style.display='none';
+        try{
+            const[profileRes,reposRes]=await Promise.all([
+                fetch(`https://api.github.com/users/${username}`),
+                fetch(`https://api.github.com/users/${username}/repos?sort=updated&per_page=5`)
+            ]);
+            if(!profileRes.ok)throw new Error('Kullanıcı bulunamadı');
+            const profile=await profileRes.json();
+            const repos=await reposRes.json();
+            document.getElementById('avatar').src=profile.avatar_url;
+            document.getElementById('name').textContent=profile.name||username;
+            document.getElementById('usernameDisplay').textContent='@'+username;
+            document.getElementById('bio').textContent=profile.bio||'';
+            document.getElementById('repos').textContent=profile.public_repos;
+            document.getElementById('followers').textContent=profile.followers;
+            document.getElementById('following').textContent=profile.following;
+            document.getElementById('gists').textContent=profile.public_gists;
+            document.getElementById('reposList').innerHTML=repos.map(r=>`
+                <div class="repo-item">
+                    <div><a href="${r.html_url}" target="_blank" class="repo-name">${r.name}</a>
+                    <div class="repo-desc">${r.description||'Açıklama yok'}</div></div>
+                    <span class="repo-stars">⭐ ${r.stargazers_count}</span>
+                </div>
+            `).join('');
+            document.getElementById('profileCard').style.display='block';
+        }catch(e){
+            document.getElementById('error').textContent=e.message;
+            document.getElementById('error').style.display='block';
+        }
+    }
+    document.getElementById('username').addEventListener('keypress',e=>{if(e.key==='Enter')fetchProfile()});
+    fetchProfile();
+    </script>
+</body>
+</html>
